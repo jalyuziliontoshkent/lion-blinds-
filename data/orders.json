@@ -27,6 +27,10 @@
     "adjustedArea": 0.5,
     "totalPrice": 500000,
     "status": "COMPLETED",
-    "createdAt": "2026-03-27T10:19:47.072Z"
+    "createdAt": "2026-03-27T10:19:47.072Z",
+    "deliveryCar": "01 a777aa",
+    "deliveryDriver": "murod",
+    "deliveryPhone": "+99899999999",
+    "deliveryStatus": "Yetib bordi"
   }
 ]

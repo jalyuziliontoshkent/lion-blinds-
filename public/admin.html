@@ -72,7 +72,10 @@
         <section id="dealersSection" class="hidden">
             <div style="display: flex; justify-content: space-between; align-items: center;" class="mb-4">
                 <h2>Dillerlar boshqaruvi</h2>
-                <button class="btn btn-primary" onclick="openDealerModal()">+ Yangi Diller</button>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <input type="text" id="dealerSearch" class="form-control" placeholder="Ism yoki login bo'yicha qidiruv..." style="min-width: 250px;" oninput="filterDealers()">
+                    <button class="btn btn-primary" style="white-space: nowrap;" onclick="openDealerModal()">+ Yangi Diller</button>
+                </div>
             </div>
             <div class="card table-responsive">
                 <table>
@@ -108,6 +111,7 @@
                             <th>Kvadrat(m²)</th>
                             <th>Jami narx</th>
                             <th>Holat</th>
+                            <th>Yetkazish</th>
                             <th>Harakatlar</th>
                         </tr>
                     </thead>
@@ -121,7 +125,10 @@
         <section id="warehouseSection" class="hidden">
             <div style="display: flex; justify-content: space-between; align-items: center;" class="mb-4">
                 <h2>Ombor boshqaruvi</h2>
-                <button class="btn btn-primary" onclick="openWarehouseModal()">+ Yangi Mahsulot</button>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <input type="text" id="warehouseSearch" class="form-control" placeholder="Nomi yoki kodi bo'yicha qidiruv..." style="min-width: 250px;" oninput="filterWarehouse()">
+                    <button class="btn btn-primary" style="white-space: nowrap;" onclick="openWarehouseModal()">+ Yangi Mahsulot</button>
+                </div>
             </div>
             <div class="card table-responsive">
                 <table>
@@ -168,10 +175,12 @@
                     <button class="btn btn-success" onclick="exportData('excel')">Excel Yuklab olish (.csv)</button>
                 </div>
             </div>
+        </section>
+        
         <!-- CHAT SECTION -->
         <section id="chatSection" class="hidden">
             <h2 style="margin-bottom: 1.5rem;">Dillerlar bilan suhbat (Messenger)</h2>
-            <div class="card" style="margin-bottom: 0; padding: 0; overflow: hidden; display: flex; height: 75vh; border-radius: 12px; box-shadow: var(--shadow-md);">
+            <div class="card chat-container-card">
                 <!-- Sidebar -->
                 <div style="width: 300px; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; background: var(--bg-color);">
                     <div style="padding: 1.25rem 1rem; border-bottom: 1px solid var(--border-color); font-weight: bold; font-size: 1.1rem;">📝 Chat Ro'yxati</div>
@@ -296,6 +305,41 @@
                 <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
                     <button type="button" class="btn btn-outline" onclick="closeModal('paymentModal')">Bekor qilish</button>
                     <button type="submit" class="btn btn-primary">To'lash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delivery Modal -->
+    <div id="deliveryModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center;">
+        <div class="card" style="width: 400px; max-width: 90%;">
+            <h3>Yetkazib berish ma'lumotlari</h3>
+            <form id="deliveryForm">
+                <input type="hidden" id="deliveryOrderId">
+                <div class="form-group">
+                    <label class="form-label">Avtomobil raqami</label>
+                    <input type="text" id="deliveryCar" class="form-control" placeholder="Masalan: 01 A 123 BC">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Haydovchi ismi</label>
+                    <input type="text" id="deliveryDriver" class="form-control" placeholder="Haydovchi ismi">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Haydovchi telefon raqami</label>
+                    <input type="text" id="deliveryPhone" class="form-control" placeholder="+998 90 123 45 67">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Yetkazib berish holati</label>
+                    <select id="deliveryStatus" class="form-control">
+                        <option value="Kutilmoqda">Kutilmoqda</option>
+                        <option value="Tayyorlanmoqda">Tayyorlanmoqda</option>
+                        <option value="Yo'lga chiqdi">Yo'lga chiqdi</option>
+                        <option value="Yetib bordi">Yetib bordi</option>
+                    </select>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('deliveryModal')">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary">Saqlash</button>
                 </div>
             </form>
         </div>

@@ -180,4 +180,23 @@ router.post('/payment', isAdmin, (req, res) => {
     res.json({ message: 'Payment recorded', newBalance: users[userIndex].debtBalance });
 });
 
+// Update Delivery Info (Admin)
+router.put('/:id/delivery', isAdmin, (req, res) => {
+    const { id } = req.params;
+    const { deliveryCar, deliveryDriver, deliveryPhone, deliveryStatus } = req.body;
+
+    let orders = readDB('orders.json');
+    const index = orders.findIndex(o => o.id === id);
+
+    if (index === -1) return res.status(404).json({ error: 'Order not found' });
+
+    orders[index].deliveryCar = deliveryCar || '';
+    orders[index].deliveryDriver = deliveryDriver || '';
+    orders[index].deliveryPhone = deliveryPhone || '';
+    orders[index].deliveryStatus = deliveryStatus || 'Kutilmoqda';
+
+    writeDB('orders.json', orders);
+    res.json(orders[index]);
+});
+
 module.exports = router;

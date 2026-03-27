@@ -46,10 +46,22 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Logout
-    document.getElementById('logoutBtn').addEventListener('click', () => {
+    window.logout = () => {
         localStorage.clear();
         window.location.href = '/';
-    });
+    };
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', window.logout);
+    }
+    
+    window.toggleTheme = () => {
+        const bodyTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = bodyTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+    };
 
     // Modals
     window.openDealerModal = (dealer = null) => {
@@ -112,6 +124,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.closeModal = (id) => {
         document.getElementById(id).classList.add('hidden');
+    };
+
+    window.openDeliveryModal = (orderId) => {
+        const order = window.ordersData.find(o => o.id === orderId);
+        if (!order) return;
+        document.getElementById('deliveryForm').reset();
+        document.getElementById('deliveryOrderId').value = order.id;
+        document.getElementById('deliveryCar').value = order.deliveryCar || '';
+        document.getElementById('deliveryDriver').value = order.deliveryDriver || '';
+        document.getElementById('deliveryPhone').value = order.deliveryPhone || '';
+        document.getElementById('deliveryStatus').value = order.deliveryStatus || 'Kutilmoqda';
+        document.getElementById('deliveryModal').classList.remove('hidden');
     };
 
     // Handle image file input
@@ -194,6 +218,28 @@ document.addEventListener('DOMContentLoaded', () => {
             loadDealers();
             loadDashboard();
             alert("To'lov qabul qilindi!");
+        } catch (error) {
+            alert(error.message);
+        }
+    });
+
+    document.getElementById('deliveryForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const orderId = document.getElementById('deliveryOrderId').value;
+        const payload = {
+            deliveryCar: document.getElementById('deliveryCar').value,
+            deliveryDriver: document.getElementById('deliveryDriver').value,
+            deliveryPhone: document.getElementById('deliveryPhone').value,
+            deliveryStatus: document.getElementById('deliveryStatus').value
+        };
+        try {
+            await fetchAPI(`/orders/${orderId}/delivery`, { 
+                method: 'PUT', 
+                body: JSON.stringify(payload) 
+            });
+            closeModal('deliveryModal');
+            loadOrders();
+            alert("Yetkazish ma'lumotlari saqlandi!");
         } catch (error) {
             alert(error.message);
         }
@@ -285,6 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadOrders() {
         try {
             const orders = await fetchAPI('/orders');
+            window.ordersData = orders; // save to global for modal
             const tbody = document.getElementById('ordersTableBody');
             tbody.innerHTML = '';
             
@@ -297,6 +344,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 let rejReasonHTML = (i.status === 'REJECTED' && i.rejectReason) ? `<div style="font-size: 0.75rem; color: var(--danger-color); margin-top: 4px;">Izoh: ${i.rejectReason}</div>` : '';
 
+                let deliveryInfo = '-';
+                if (i.deliveryStatus && i.deliveryStatus !== 'Kutilmoqda') {
+                    deliveryInfo = `
+                        <div style="font-size: 0.8rem;">
+                            <div><b>Avto:</b> ${i.deliveryCar || '-'}</div>
+                            <div><b>Haydovchi:</b> ${i.deliveryDriver || '-'} (${i.deliveryPhone || '-'})</div>
+                            <div><b>Holat:</b> <span style="color:var(--primary-color)">${i.deliveryStatus}</span></div>
+                        </div>
+                    `;
+                } else if (i.deliveryCar) {
+                     deliveryInfo = `<div style="font-size: 0.8rem;"><b>Avto:</b> ${i.deliveryCar}</div>`;
+                }
+
                 tbody.innerHTML += `
                     <tr>
                         <td>${i.dealerName}<br><small style="opacity: 0.6;">${i.createdAt.split('T')[0]}</small></td>
@@ -308,13 +368,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td>${i.pricePerM2} so'm</td>
                         <td><b>${i.totalPrice.toLocaleString()} so'm</b></td>
                         <td><span class="badge ${badgeClass}">${statusUz}</span>${rejReasonHTML}</td>
+                        <td>${deliveryInfo}</td>
                         <td>
-                            <select onchange="updateOrderStatus('${i.id}', this.value)" class="form-control" style="padding: 0.25rem; font-size: 0.8rem; width: 120px;">
+                            <select onchange="updateOrderStatus('${i.id}', this.value)" class="form-control" style="padding: 0.25rem; font-size: 0.8rem; width: 120px; margin-bottom: 0.5rem;">
                                 <option value="" disabled selected>Holatini O'zgartirish</option>
                                 <option value="CONFIRMED" ${i.status === 'CONFIRMED' ? 'disabled' : ''}>Tasdiqlash</option>
                                 <option value="COMPLETED" ${i.status === 'COMPLETED' ? 'disabled' : ''}>Bajarildi</option>
                                 <option value="REJECTED" ${i.status === 'REJECTED' ? 'disabled' : ''}>Rad etish</option>
                             </select>
+                            <button class="btn btn-outline" style="padding: 0.25rem; font-size: 0.75rem; width: 120px;" onclick="openDeliveryModal('${i.id}')">🚘 Yetkazish</button>
                         </td>
                     </tr>
                 `;
@@ -372,6 +434,24 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { alert(e.message); }
     };
 
+    window.filterDealers = () => {
+        const term = document.getElementById('dealerSearch').value.toLowerCase();
+        const rows = document.querySelectorAll('#dealersTableBody tr');
+        rows.forEach(r => {
+            const text = r.textContent.toLowerCase();
+            r.style.display = text.includes(term) ? '' : 'none';
+        });
+    };
+
+    window.filterWarehouse = () => {
+        const term = document.getElementById('warehouseSearch').value.toLowerCase();
+        const rows = document.querySelectorAll('#warehouseTableBody tr');
+        rows.forEach(r => {
+            const text = r.textContent.toLowerCase();
+            r.style.display = text.includes(term) ? '' : 'none';
+        });
+    };
+
     // Update order status
     window.updateOrderStatus = async (id, status) => {
         if (!status) return;
@@ -418,12 +498,30 @@ document.addEventListener('DOMContentLoaded', () => {
     window.currentChatDealerId = null;
     window.chatInterval = null;
 
-    window.loadChatDealers = async () => {
+    window.loadChatDealers = async (silent = false) => {
         try {
+            const listEl = document.getElementById('chatUsersList');
+            const savedScroll = listEl ? listEl.scrollTop : 0;
+            
             const users = await fetchAPI('/auth/users');
             const dealers = users.filter(u => u.role === 'DEALER');
+            const allMessages = await fetchAPI('/messages').catch(() => []);
             
-            const listEl = document.getElementById('chatUsersList');
+            // Map dealers to their last message
+            dealers.forEach(d => {
+                const dealerMessages = allMessages.filter(m => m.dealerId === d.id);
+                if (dealerMessages.length > 0) {
+                    d.lastMessage = dealerMessages[dealerMessages.length - 1];
+                    d.lastMessageTime = new Date(d.lastMessage.createdAt);
+                } else {
+                    d.lastMessage = null;
+                    d.lastMessageTime = new Date(0);
+                }
+            });
+
+            // Sort by most recent message
+            dealers.sort((a,b) => b.lastMessageTime - a.lastMessageTime);
+            
             listEl.innerHTML = '';
             
             if (dealers.length === 0) {
@@ -442,14 +540,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.style.gap = '12px';
                 btn.style.transition = 'background 0.2s';
                 
+                if (window.currentChatDealerId === d.id) {
+                    btn.classList.add('active-chat');
+                    btn.style.background = 'rgba(0,0,0,0.06)';
+                }
+
                 const initials = d.name.substring(0, 2).toUpperCase();
+                
+                let snippet = "Chatni ochish...";
+                let timeStr = "";
+                if (d.lastMessage) {
+                    snippet = d.lastMessage.text;
+                    const date = d.lastMessageTime;
+                    const isToday = new Date().toDateString() === date.toDateString();
+                    timeStr = isToday ? date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : date.toLocaleDateString();
+                }
+
                 btn.innerHTML = `
                     <div style="width: 48px; height: 48px; min-width: 48px; background: var(--primary-color); color: var(--bg-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem;">
                         ${initials}
                     </div>
-                    <div style="flex:1; overflow: hidden;">
-                        <div style="font-weight: 600; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${d.name}</div>
-                        <div style="font-size: 0.85rem; opacity: 0.7;">Chatni ochish...</div>
+                    <div style="flex:1; overflow: hidden; display: flex; flex-direction: column; justify-content: center;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                            <div style="font-weight: 600; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${d.name}</div>
+                            <div style="font-size: 0.75rem; opacity: 0.5;">${timeStr}</div>
+                        </div>
+                        <div style="font-size: 0.85rem; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            ${d.lastMessage && d.lastMessage.senderRole === 'ADMIN' ? 'Siz: ' : ''}${snippet}
+                        </div>
                     </div>
                 `;
                 
@@ -460,6 +578,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 listEl.appendChild(btn);
             });
+            if (silent) {
+                listEl.scrollTop = savedScroll;
+            }
         } catch (e) { console.error(e); }
     };
 
@@ -500,11 +621,14 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const isScrolledToBottom = msgBox.scrollHeight - msgBox.clientHeight <= msgBox.scrollTop + 10;
             
-            msgBox.innerHTML = '';
-            
+            // Check if messages changed length to know if we really need to redraw chat
+            const lastCount = msgBox.children.length;
             if (msgs.length === 0) {
-                msgBox.innerHTML = '<p style="opacity: 0.5; text-align: center; margin-top: auto; margin-bottom: auto;">Suhbatni boshlang...</p>';
-            } else {
+                if(lastCount !== 1 || msgBox.innerHTML.includes('...')) {
+                    msgBox.innerHTML = '<p style="opacity: 0.5; text-align: center; margin-top: auto; margin-bottom: auto;">Suhbatni boshlang...</p>';
+                }
+            } else if (msgs.length !== lastCount || lastCount === 0 || msgBox.innerHTML.includes('...')) {
+                msgBox.innerHTML = '';
                 msgs.forEach(m => {
                     const isMe = m.senderRole === 'ADMIN';
                     const div = document.createElement('div');
@@ -535,10 +659,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     msgBox.appendChild(div);
                 });
                 
-                if (isScrolledToBottom) {
+                if (isScrolledToBottom || msgs.length !== lastCount) {
                     msgBox.scrollTop = msgBox.scrollHeight;
                 }
             }
+            
+            // Refresh sidebar quietly (without flashing screen if order changes)
+            loadChatDealers(true);
         } catch (e) { console.error(e); }
     };
 

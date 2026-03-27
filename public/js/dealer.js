@@ -173,6 +173,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 let rejReasonHTML = (o.status === 'REJECTED' && o.rejectReason) ? `<div style="font-size: 0.75rem; color: var(--danger-color); margin-top: 4px;">Izoh: ${o.rejectReason}</div>` : '';
 
+                let deliveryInfo = '-';
+                if (o.deliveryStatus && o.deliveryStatus !== 'Kutilmoqda') {
+                    deliveryInfo = `
+                        <div style="font-size: 0.8rem;">
+                            <div><b>Avtomobil:</b> ${o.deliveryCar || '-'}</div>
+                            <div><b>Haydovchi:</b> ${o.deliveryDriver || '-'} <br><a href="tel:${o.deliveryPhone || ''}" style="color: var(--primary-color); text-decoration: none;">📞 ${o.deliveryPhone || '-'}</a></div>
+                            <div style="margin-top: 4px;"><b>Holat:</b> <span style="color:var(--primary-color)">${o.deliveryStatus}</span></div>
+                        </div>
+                    `;
+                } else if (o.deliveryCar) {
+                     deliveryInfo = `<div style="font-size: 0.8rem;"><b>Avtomobil:</b> ${o.deliveryCar}</div>`;
+                }
+
                 let editBtn = o.status === 'PENDING' ? `<button class="btn btn-primary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem" onclick="editOrder('${o.id}')">Tahrirlash</button>` : '';
                 
                 if (tbody) {
@@ -187,6 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <td>${Number(o.pricePerM2).toLocaleString()} so'm</td>
                             <td><b>${Number(o.totalPrice).toLocaleString()} so'm</b></td>
                             <td><span class="badge ${badgeClass}">${statusUz}</span>${rejReasonHTML}</td>
+                            <td>${deliveryInfo}</td>
                             <td>${editBtn}</td>
                         </tr>
                     `;

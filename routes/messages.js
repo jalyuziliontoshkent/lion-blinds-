@@ -25,8 +25,8 @@ router.get('/:userId?', isAuth, (req, res) => {
         if (dealerId) {
             filtered = messages.filter(m => m.dealerId === dealerId);
         } else {
-            // Admin getting all messages? Or maybe getting dealer list?
-            return res.json([]);
+            // Admin getting all messages to build the sidebar
+            filtered = messages;
         }
     } else {
         filtered = messages.filter(m => m.dealerId === req.user.id);
