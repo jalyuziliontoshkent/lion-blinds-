@@ -1,0 +1,32 @@
+[
+  {
+    "id": "mn8qwijrthx2tstq2pq",
+    "dealerId": "mn8q5k264biomlm3j54",
+    "productType": "Jalousie",
+    "materialName": "dikey jalyuzi  (Kodi: 100 - 2 )",
+    "width": 1,
+    "height": 0.3,
+    "quantity": 4,
+    "pricePerM2": 0,
+    "area": 0.3,
+    "adjustedArea": 0.5,
+    "totalPrice": 0,
+    "status": "PENDING",
+    "createdAt": "2026-03-27T10:15:20.296Z"
+  },
+  {
+    "id": "mn8r28e89ts5jljl9me",
+    "dealerId": "mn8q5k264biomlm3j54",
+    "productType": "Jalousie",
+    "materialName": "dikey jalyuzi  (Kodi: 100 - 2 )",
+    "width": 0.5,
+    "height": 1,
+    "quantity": 10,
+    "pricePerM2": 100000,
+    "area": 0.5,
+    "adjustedArea": 0.5,
+    "totalPrice": 500000,
+    "status": "COMPLETED",
+    "createdAt": "2026-03-27T10:19:47.072Z"
+  }
+]

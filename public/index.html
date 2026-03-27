@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tizimga kirish | Pardalar va Jalyuzilar</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="liquid-bg">
+        <div class="liquid-blob"></div>
+        <div class="liquid-blob"></div>
+        <div class="liquid-blob"></div>
+    </div>
+    <div class="login-container">
+        <div class="login-card card">
+            <div class="login-header">
+                <h1>Tizimga kirish</h1>
+                <p>Buyurtmalarni boshqarish tizimi</p>
+            </div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" for="username">Foydalanuvchi nomi</label>
+                    <input type="text" id="username" class="form-control" placeholder="Loginni kiriting" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Parol</label>
+                    <input type="password" id="password" class="form-control" placeholder="Parolni kiriting" required>
+                </div>
+                <div id="errorMsg" style="color: var(--danger-color); margin-bottom: 1rem; font-size: 0.875rem; text-align: center;" class="hidden">Xato login yoki parol</div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <span>Kirish</span>
+                    <div class="loader" id="loginLoader"></div>
+                </button>
+            </form>
+            <div class="text-center mt-4">
+                <button id="themeToggle" class="btn btn-outline" style="font-size: 0.75rem; border-radius: 99px;">Tungi/Kunduzgi rejim</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+</body>
+</html>

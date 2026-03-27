@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | Pardalar va Jalyuzilar</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="liquid-bg">
+        <div class="liquid-blob"></div>
+        <div class="liquid-blob"></div>
+        <div class="liquid-blob"></div>
+    </div>
+    <nav class="navbar">
+        <div class="nav-brand">Admin Panel</div>
+        <div class="nav-links">
+            <button id="navDashboard" class="btn btn-outline" onclick="showSection('dashboardSection')">Dashboard</button>
+            <button id="navDealers" class="btn btn-outline" onclick="showSection('dealersSection')">Dillerlar</button>
+            <button id="navOrders" class="btn btn-outline" onclick="showSection('ordersSection')">Buyurtmalar</button>
+            <button id="navWarehouse" class="btn btn-outline" onclick="showSection('warehouseSection')">Ombor</button>
+            <button class="btn btn-outline" onclick="showSection('reportsSection')" id="nav-reports">Hisobot</button>
+            <button class="btn btn-outline" onclick="showSection('chatSection')" id="nav-chat">Suhbat (Chat)</button>
+            <button class="btn btn-outline" onclick="logout()">Chiqish</button>
+            <button class="btn btn-outline" onclick="toggleTheme()">🌓</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- DASHBOARD SECTION -->
+        <section id="dashboardSection">
+            <h2>Asosiy ko'rsatkichlar</h2>
+            <div class="grid grid-cols-4">
+                <div class="card text-center">
+                    <h3 style="margin-bottom: 0.5rem; font-size: 1rem; color: var(--text-color); opacity: 0.8;">Jami Buyurtmalar</h3>
+                    <div id="statTotalOrders" style="font-size: 2rem; font-weight: 700; color: var(--primary-color);">0</div>
+                </div>
+                <div class="card text-center">
+                    <h3 style="margin-bottom: 0.5rem; font-size: 1rem; color: var(--text-color); opacity: 0.8;">Jami Sotuvlar</h3>
+                    <div id="statTotalSales" style="font-size: 2rem; font-weight: 700; color: var(--success-color);">0 so'm</div>
+                </div>
+                <div class="card text-center">
+                    <h3 style="margin-bottom: 0.5rem; font-size: 1rem; color: var(--text-color); opacity: 0.8;">Jami Qarzdorlik</h3>
+                    <div id="statTotalDebts" style="font-size: 2rem; font-weight: 700; color: var(--danger-color);">0 so'm</div>
+                </div>
+            </div>
+            
+            <h3 class="mt-4" style="text-align: center; font-size: 1.75rem; margin-top: 3rem; margin-bottom: 1.5rem;">🔥 Top Aktiv Dillerlar</h3>
+            <div class="grid grid-cols-3 mb-4" id="topDealersCards">
+                <!-- Populated via JS -->
+            </div>
+            
+            <h3 class="mt-4" style="margin-top: 2rem;">Dillerlar orqali ko'rsatkichlar</h3>
+            <div class="card table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Diller</th>
+                            <th>Buyurtmalar Soni</th>
+                            <th>Qarzdorlik</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statDealerStatsBody">
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- DEALERS SECTION -->
+        <section id="dealersSection" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center;" class="mb-4">
+                <h2>Dillerlar boshqaruvi</h2>
+                <button class="btn btn-primary" onclick="openDealerModal()">+ Yangi Diller</button>
+            </div>
+            <div class="card table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ism</th>
+                            <th>Login</th>
+                            <th>Parol</th>
+                            <th>Qarzdorlik</th>
+                            <th>Harakatlar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dealersTableBody">
+                        <!-- Populated -> -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ORDERS SECTION -->
+        <section id="ordersSection" class="hidden">
+            <h2>Buyurtmalar</h2>
+            <div class="card table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sana</th>
+                            <th>Diller</th>
+                            <th>Mahsulot</th>
+                            <th>Material</th>
+                            <th>O'lcham</th>
+                            <th>Soni</th>
+                            <th>Kvadrat(m²)</th>
+                            <th>Jami narx</th>
+                            <th>Holat</th>
+                            <th>Harakatlar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- WAREHOUSE SECTION -->
+        <section id="warehouseSection" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center;" class="mb-4">
+                <h2>Ombor boshqaruvi</h2>
+                <button class="btn btn-primary" onclick="openWarehouseModal()">+ Yangi Mahsulot</button>
+            </div>
+            <div class="card table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rasm</th>
+                            <th>Mahsulot nomi</th>
+                            <th>Mahsulot kodi</th>
+                            <th>O'lchami (En x Bo'y)</th>
+                            <th>Narxi</th>
+                            <th>Soni</th>
+                            <th>Holati</th>
+                            <th>Harakatlar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="warehouseTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- REPORTS SECTION -->
+        <section id="reportsSection" class="hidden">
+            <h2>Hisobotlar va Statistika</h2>
+            
+            <div class="grid grid-cols-3 mb-4">
+                <div class="card text-center" style="background: var(--light-bg);">
+                    <h3 style="margin-bottom: 0.5rem; font-size: 1rem; color: var(--text-color); opacity: 0.8;">Bugungi Savdo</h3>
+                    <div id="statDailySales" style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">0 so'm</div>
+                </div>
+                <div class="card text-center" style="background: var(--light-bg);">
+                    <h3 style="margin-bottom: 0.5rem; font-size: 1rem; color: var(--text-color); opacity: 0.8;">Shu Oydagi Savdo</h3>
+                    <div id="statMonthlySales" style="font-size: 1.5rem; font-weight: 700; color: var(--success-color);">0 so'm</div>
+                </div>
+                <div class="card text-center" style="background: var(--light-bg);">
+                    <h3 style="margin-bottom: 0.5rem; font-size: 1rem; color: var(--text-color); opacity: 0.8;">Yillik Savdo</h3>
+                    <div id="statYearlySales" style="font-size: 1.5rem; font-weight: 700; color: #f59e0b;">0 so'm</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <p>Barcha buyurtmalarni Excel yoki Google Sheets formatida yuklab olishingiz mumkin.</p>
+                <div class="mt-4">
+                    <button class="btn btn-success" onclick="exportData('excel')">Excel Yuklab olish (.csv)</button>
+                </div>
+            </div>
+        <!-- CHAT SECTION -->
+        <section id="chatSection" class="hidden">
+            <h2 style="margin-bottom: 1.5rem;">Dillerlar bilan suhbat (Messenger)</h2>
+            <div class="card" style="margin-bottom: 0; padding: 0; overflow: hidden; display: flex; height: 75vh; border-radius: 12px; box-shadow: var(--shadow-md);">
+                <!-- Sidebar -->
+                <div style="width: 300px; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; background: var(--bg-color);">
+                    <div style="padding: 1.25rem 1rem; border-bottom: 1px solid var(--border-color); font-weight: bold; font-size: 1.1rem;">📝 Chat Ro'yxati</div>
+                    <div id="chatUsersList" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column;">
+                        <p style="opacity: 0.6; padding: 1rem; text-align: center;">Yuklanmoqda...</p>
+                    </div>
+                </div>
+                <!-- Main Chat -->
+                <div style="flex: 1; display: flex; flex-direction: column; background: var(--card-bg);">
+                    <div id="chatHeader" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); font-weight: bold; font-size: 1.2rem; background: rgba(0,0,0,0.02); display: flex; align-items: center;">
+                        Dillerni tanlang
+                    </div>
+                    <div id="chatMessages" class="chat-container" style="flex: 1; overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.8rem;">
+                        <p style="opacity: 0.5; text-align: center; margin-top: auto; margin-bottom: auto;">Xabarlar tarixi shu yerda ko'rsatiladi...</p>
+                    </div>
+                    <div style="padding: 1rem 1.5rem; border-top: 1px solid var(--border-color); background: rgba(0,0,0,0.02);">
+                        <form id="chatForm" style="display: flex; gap: 0.5rem; align-items: center;">
+                            <input type="text" id="chatInput" class="form-control" style="flex: 1; border-radius: 20px; padding: 0.8rem 1.2rem; background: var(--bg-color);" placeholder="Xabar yozing..." required disabled>
+                            <button type="submit" class="btn btn-primary" id="chatSendBtn" style="border-radius: 50%; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; padding: 0; font-size: 1.2rem;" disabled>➤</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Modals to be added dynamically or using simple prompts for now, to save space, but let's add basic HTML modals -->
+    <div id="dealerModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center;">
+        <div class="card" style="width: 400px; max-width: 90%;">
+            <h3 id="dealerModalTitle">Diller qo'shish</h3>
+            <form id="dealerForm">
+                <input type="hidden" id="dealerId">
+                <div class="form-group">
+                    <label class="form-label">Ism</label>
+                    <input type="text" id="dealerName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Login</label>
+                    <input type="text" id="dealerLogin" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Parol</label>
+                    <input type="text" id="dealerPass" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Qarzdorlik</label>
+                    <input type="number" id="dealerDebt" class="form-control" value="0">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('dealerModal')">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div id="warehouseModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center;">
+        <div class="card" style="width: 400px; max-width: 90%;">
+            <h3 id="warehouseModalTitle">Mahsulot qo'shish</h3>
+            <form id="warehouseForm">
+                <input type="hidden" id="whId">
+                <div class="form-group">
+                    <label class="form-label">Mahsulot Nomi</label>
+                    <input type="text" id="whName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Kodi</label>
+                    <input type="text" id="whCode" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Rasm (Ixtiyoriy)</label>
+                    <input type="file" id="whImage" class="form-control" accept="image/*">
+                    <img id="whImagePreview" src="" alt="Preview" style="max-width: 100px; max-height: 100px; display: none; margin-top: 10px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                </div>
+                <div class="grid grid-cols-2">
+                    <div class="form-group">
+                        <label class="form-label">Eni (m)</label>
+                        <input type="number" step="0.01" id="whWidth" class="form-control" value="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Bo'yi (m)</label>
+                        <input type="number" step="0.01" id="whHeight" class="form-control" value="0" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2">
+                    <div class="form-group">
+                        <label class="form-label">Soni</label>
+                        <input type="number" id="whQty" class="form-control" value="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Narxi (so'm)</label>
+                        <input type="number" id="whPrice" class="form-control" value="0" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Holati</label>
+                    <select id="whStatus" class="form-control">
+                        <option value="Available">Bor (Available)</option>
+                        <option value="Sold">Sotildi (Sold)</option>
+                        <option value="In production">Yig'ilyapti (In production)</option>
+                    </select>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('warehouseModal')">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center;">
+        <div class="card" style="width: 400px; max-width: 90%;">
+            <h3>To'lov qabul qilish</h3>
+            <form id="paymentForm">
+                <input type="hidden" id="paymentDealerId">
+                <div class="form-group">
+                    <label class="form-label">Summani kiriting</label>
+                    <input type="number" id="paymentAmount" class="form-control" required min="1">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('paymentModal')">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary">To'lash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/admin.js"></script>
+</body>
+</html>

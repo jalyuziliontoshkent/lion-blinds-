@@ -1,0 +1,18 @@
+[
+  {
+    "id": "admin_id_1",
+    "username": "lion blinds",
+    "password": "121212",
+    "role": "ADMIN",
+    "name": "Main Manager"
+  },
+  {
+    "id": "mn8q5k264biomlm3j54",
+    "name": "farrux",
+    "username": "farrux ismoilov ",
+    "password": "2009",
+    "role": "DEALER",
+    "debtBalance": 495000,
+    "createdAt": "2026-03-27T09:54:22.542Z"
+  }
+]
