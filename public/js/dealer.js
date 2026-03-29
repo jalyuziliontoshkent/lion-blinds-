@@ -77,8 +77,42 @@ document.addEventListener('DOMContentLoaded', () => {
     const calcTotalEl = document.getElementById('calcTotal');
     const warehouseSelectEl = document.getElementById('warehouseProduct');
     const materialNameEl = document.getElementById('materialName');
+    const categorySelectEl = document.getElementById('orderCategory');
 
     window.warehouseProducts = [];
+
+    // Filter products when category changes
+    if (categorySelectEl) {
+        categorySelectEl.addEventListener('change', () => {
+            filterProductsByCategory();
+        });
+    }
+
+    function filterProductsByCategory() {
+        const selectedCat = categorySelectEl ? categorySelectEl.value : '';
+        if (!warehouseSelectEl) return;
+        
+        warehouseSelectEl.innerHTML = '<option value="">-- Mahsulot tanlash --</option>';
+        materialNameEl.value = '';
+        priceM2El.value = '';
+        updateCalculations();
+
+        const filtered = selectedCat 
+            ? window.warehouseProducts.filter(p => p.category === selectedCat)
+            : window.warehouseProducts;
+
+        if (filtered.length === 0 && selectedCat) {
+            warehouseSelectEl.innerHTML = '<option value="">-- Bu kategoriyada mahsulot yo\'q --</option>';
+            return;
+        }
+
+        filtered.forEach(p => {
+            const option = document.createElement('option');
+            option.value = p.id;
+            option.textContent = `${p.productName} (${p.productCode}) - ${Number(p.price).toLocaleString()} so'm`;
+            warehouseSelectEl.appendChild(option);
+        });
+    }
 
     const updateCalculations = () => {
         const w = Number(widthEl.value) || 0;
@@ -235,22 +269,11 @@ document.addEventListener('DOMContentLoaded', () => {
         showSection('newOrderSection');
     };
 
-    // Load available warehouse products
     async function loadWarehouseOptions() {
         try {
             const items = await fetchAPI('/warehouse');
             window.warehouseProducts = items || [];
-            
-            if (warehouseSelectEl) {
-                warehouseSelectEl.innerHTML = '<option value="">-- Mahsulot tanlash --</option>';
-                window.warehouseProducts.forEach(p => {
-                    const option = document.createElement('option');
-                    option.value = p.id;
-                    const cat = p.category ? `[${p.category}] ` : '';
-                    option.textContent = `${cat}${p.productName} (Kodi: ${p.productCode}) - ${Number(p.price).toLocaleString()} so'm`;
-                    warehouseSelectEl.appendChild(option);
-                });
-            }
+            filterProductsByCategory();
         } catch (e) {
             console.error(e);
         }
