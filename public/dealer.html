@@ -7,44 +7,96 @@
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-    <div class="liquid-bg">
-        <div class="liquid-blob"></div>
-        <div class="liquid-blob"></div>
-        <div class="liquid-blob"></div>
-    </div>
-    <nav class="navbar">
-        <div class="nav-brand">Diller Panel (<span id="dealerNameNav"></span>)</div>
-        <div class="nav-links">
-            <button class="btn btn-outline active" onclick="showSection('dashboardSection')" id="nav-dashboard">Asosiy</button>
-            <button class="btn btn-outline" onclick="showSection('ordersSection')" id="nav-orders">Buyurtmalar</button>
-            <button class="btn btn-primary" onclick="showSection('newOrderSection')" id="nav-newOrder">+ Yangi</button>
-            <button class="btn btn-outline" onclick="showSection('chatSection')" id="nav-chat">Suhbat (Chat)</button>
-            <button class="btn btn-outline" onclick="logout()">Chiqish</button>
-            <button class="btn btn-outline" onclick="toggleTheme()">🌓</button>
-        </div>
-    </nav>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-p">P</div>
+            </div>
+            
+            <div class="nav-links">
+                <button id="nav-dashboard" class="nav-link active" onclick="showSection('dashboardSection')">🗂 Dashboard</button>
+                <button id="nav-orders" class="nav-link" onclick="showSection('ordersSection')">📋 Buyurtmalar</button>
+                <button id="nav-newOrder" class="nav-link" onclick="showSection('newOrderSection')" style="color: var(--neon-blue);">➕ Yangi Buyurtma</button>
+                <button id="nav-chat" class="nav-link" onclick="showSection('chatSection')">✉️ Messenger</button>
+            </div>
+            
+            <div class="sidebar-bottom">
+                <button class="nav-link" style="color: var(--text-muted);" onclick="logout()">⚙️ Log Out</button>
+            </div>
+        </aside>
 
-    <div class="container">
-        
-        <!-- DASHBOARD SECTION -->
-        <section id="dashboardSection" class="card">
-            <h2 style="margin-bottom: 2rem;">Asosiy panel (Dashboard)</h2>
-            <div class="grid grid-cols-4" style="margin-bottom: 2rem;">
-                <div class="card text-center" style="background: rgba(0,0,0,0.02);">
-                    <h3 style="font-size: 1rem; opacity: 0.8;">Jami Buyurtmalar</h3>
-                    <p id="dashTotal" style="font-size: 2.5rem; font-weight: 700; margin-top: 1rem;">0</p>
+        <!-- MAIN WRAPPER -->
+        <div class="main-wrapper">
+            <!-- TOPBAR -->
+            <div class="topbar">
+                <div class="search-wrapper">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-bar" placeholder="Qidiruv...">
                 </div>
-                <div class="card text-center" style="background: rgba(0,0,0,0.02);">
-                    <h3 style="font-size: 1rem; opacity: 0.8;">Tasdiqlanganlar</h3>
-                    <p id="dashConfirmed" style="font-size: 2.5rem; font-weight: 700; margin-top: 1rem;">0</p>
+                <div class="topbar-right">
+                    <span class="user-name" id="dealerNameNav">Diller</span>
                 </div>
-                <div class="card text-center" style="background: rgba(0,0,0,0.02);">
-                    <h3 style="font-size: 1rem; opacity: 0.8;">Bajarilganlar</h3>
-                    <p id="dashCompleted" style="font-size: 2.5rem; font-weight: 700; margin-top: 1rem;">0</p>
+            </div>
+
+            <!-- MAIN CONTENT -->
+            <main class="main-content">
+            
+            <!-- DASHBOARD SECTION -->
+            <section id="dashboardSection">
+                <div class="dash-header">
+                    <h2>Diller Panel</h2>
                 </div>
-                <div class="card text-center" style="background: rgba(0,0,0,0.02);">
-                    <h3 style="font-size: 1rem; opacity: 0.8;">Qarz miqdori</h3>
-                    <p id="dashDebt" style="font-size: 1.5rem; font-weight: 700; margin-top: 1rem; color: var(--danger-color);">0 so'm</p>
+
+                <div class="dash-grid">
+                    <div class="stat-card sc-teal">
+                        <div class="sc-header">
+                            <div class="sc-icon">📦</div>
+                            <div class="sc-title">Jami Buyurtmalar</div>
+                        </div>
+                        <div class="sc-body">
+                            <div id="dashTotal" class="sc-value">0</div>
+                            <div class="sc-growth">+3.0%<br>Last month</div>
+                        </div>
+                    </div>
+                    <div class="stat-card sc-purple">
+                        <div class="sc-header">
+                            <div class="sc-icon">☑️</div>
+                            <div class="sc-title">Tasdiqlanganlar</div>
+                        </div>
+                        <div class="sc-body">
+                            <div id="dashConfirmed" class="sc-value">0</div>
+                            <div class="sc-growth">+1.5%<br>Last month</div>
+                        </div>
+                    </div>
+                    <div class="stat-card sc-orange">
+                        <div class="sc-header">
+                            <div class="sc-icon">🏁</div>
+                            <div class="sc-title">Bajarilganlar</div>
+                        </div>
+                        <div class="sc-body">
+                            <div id="dashCompleted" class="sc-value">0</div>
+                            <div class="sc-growth">+5.0%<br>Last month</div>
+                        </div>
+                    </div>
+                    <div class="stat-card sc-pink">
+                        <div class="sc-header">
+                            <div class="sc-icon">💳</div>
+                            <div class="sc-title">Qarz miqdori</div>
+                        </div>
+                        <div class="sc-body">
+                            <div id="dashDebt" class="sc-value" style="font-size: 1.5rem;">0 sum</div>
+                            <div class="sc-growth">-1.2%<br>Last month</div>
+                        </div>
+                    </div>
+                </div>
+
+            <!-- Last Messages Widget -->
+            <div class="last-messages-widget">
+                <h3 style="font-size: 1.2rem; margin-bottom: 0;">last messages</h3>
+                <p class="section-desc" style="margin-bottom: 0;">Ma'muriyat bilan oxirgi yozishmalar</p>
+                <div class="lm-list" id="dealerDashboardLastMessages">
+                    <p style="opacity: 0.5;">Loading conversations...</p>
                 </div>
             </div>
         </section>
@@ -92,7 +144,7 @@
 
                     <div class="card" style="background: rgba(59, 130, 246, 0.05); margin-top: 1rem;">
                         <h4>Hisob-kitob (Avtomatik)</h4>
-                        <p>Kvadrat: <strong id="calcArea">0.00</strong> m² <span style="font-size: 0.75rem; color: var(--text-color); opacity: 0.7;">(Qoidalarga asosan: <0.5 -> 0.5, 0.5-1 -> 1.0)</span></p>
+                        <p>Kvadrat: <strong id="calcArea">0.00</strong> m²</p>
                         <p style="font-size: 1.25rem; font-weight: bold; margin-top: 0.5rem;">Jami narx: <span id="calcTotal" style="color: var(--primary-color);">0</span> so'm</p>
                     </div>
                     
@@ -117,7 +169,8 @@
                             <th>Material</th>
                             <th>O'lcham</th>
                             <th>Soni</th>
-                            <th>m²</th>
+                            <th>Yuzasi (m²)</th>
+                            <th>1 m² Narxi</th>
                             <th>Jami narx</th>
                             <th>Holat</th>
                             <th>Yetkazish</th>
@@ -150,6 +203,8 @@
             </div>
         </section>
 
+            </main>
+        </div>
     </div>
 
     <script src="/js/api.js"></script>

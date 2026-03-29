@@ -6,38 +6,32 @@
     <title>Tizimga kirish | Pardalar va Jalyuzilar</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
-    <div class="liquid-bg">
-        <div class="liquid-blob"></div>
-        <div class="liquid-blob"></div>
-        <div class="liquid-blob"></div>
-    </div>
-    <div class="login-container">
-        <div class="login-card card">
-            <div class="login-header">
-                <h1>Tizimga kirish</h1>
-                <p>Buyurtmalarni boshqarish tizimi</p>
-            </div>
-            
-            <form id="loginForm">
-                <div class="form-group">
-                    <label class="form-label" for="username">Foydalanuvchi nomi</label>
-                    <input type="text" id="username" class="form-control" placeholder="Loginni kiriting" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="password">Parol</label>
-                    <input type="password" id="password" class="form-control" placeholder="Parolni kiriting" required>
-                </div>
-                <div id="errorMsg" style="color: var(--danger-color); margin-bottom: 1rem; font-size: 0.875rem; text-align: center;" class="hidden">Xato login yoki parol</div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">
-                    <span>Kirish</span>
-                    <div class="loader" id="loginLoader"></div>
-                </button>
-            </form>
-            <div class="text-center mt-4">
-                <button id="themeToggle" class="btn btn-outline" style="font-size: 0.75rem; border-radius: 99px;">Tungi/Kunduzgi rejim</button>
-            </div>
+<body style="display: flex; align-items: center; justify-content: center; background: var(--bg-main);">
+    
+    <div class="card" style="width: 420px; max-width: 90%; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.8); border: 1px solid var(--border-color);">
+        <div class="text-center" style="margin-bottom: 2rem;">
+            <img src="/img/lion-blinds-logo.png" alt="Lion Blinds" style="width: 100%; max-width: 250px; object-fit: contain;">
         </div>
+        
+        <h2 style="margin-bottom: 0.5rem; color: #fff;">Xush kelibsiz</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem;">Tizimga kirish uchun malumotlarni kiriting</p>
+        
+        <form id="loginForm" style="text-align: left;">
+            <div class="form-group">
+                <label class="form-label" for="username">Foydalanuvchi nomi</label>
+                <input type="text" id="username" class="form-control" placeholder="Login" required style="padding: 0.85rem 1rem;">
+            </div>
+            <div class="form-group" style="margin-bottom: 2rem;">
+                <label class="form-label" for="password">Parol</label>
+                <input type="password" id="password" class="form-control" placeholder="Parol" required style="padding: 0.85rem 1rem;">
+            </div>
+            <div id="errorMsg" style="color: var(--neon-red); margin-bottom: 1rem; font-size: 0.85rem; text-align: center; font-weight: 500;" class="hidden">Xato login yoki parol</div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1rem; display: flex; justify-content: center; align-items: center; gap: 8px;">
+                <span>Kirish ➔</span>
+                <div class="loader" id="loginLoader" style="display: none; width: 18px; height: 18px; border-width: 2px;"></div>
+            </button>
+        </form>
     </div>
 
     <script src="/js/api.js"></script>

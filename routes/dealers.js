@@ -1,17 +1,16 @@
 const express = require('express');
 const router = express.Router();
-const { readDB, writeDB, generateId } = require('../utils/db');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
 
-// Middleware to check if Admin
+const JWT_SECRET = 'super-secret-key-change-in-production';
+
 const isAdmin = (req, res, next) => {
-    // Basic check, in production we'd verify the JWT properly using middleware
     const authHeader = req.headers.authorization;
     if (!authHeader) return res.status(403).json({ error: 'Unauthorized' });
-    // Assuming the frontend sends valid tokens for now or we decode here
-    const jwt = require('jsonwebtoken');
     try {
         const token = authHeader.split(' ')[1];
-        const decoded = jwt.verify(token, 'super-secret-key-change-in-production');
+        const decoded = jwt.verify(token, JWT_SECRET);
         if (decoded.role === 'ADMIN') {
             req.user = decoded;
             next();
@@ -24,83 +23,103 @@ const isAdmin = (req, res, next) => {
 };
 
 // Get all dealers
-router.get('/', isAdmin, (req, res) => {
-    const users = readDB('users.json');
-    const dealers = users.filter(u => u.role === 'DEALER').map(d => {
-        // Never send back password in a real app, but for this demo keeping it simple or omitting
-        const { password, ...dealerInfo } = d;
-        return dealerInfo;  // We need to show login & pass to admin as per requirements ("Add / Edit / Delete dealers - name, login, pass, debt")
-        // Wait, user requirements say Admin can edit and view passwords. So let's send them.
-    });
-    
-    // Admin needs to see passwords per requirements: "Each dealer has: name, login, password, debt balance"
-    const dealersFull = users.filter(u => u.role === 'DEALER');
-    res.json(dealersFull);
+router.get('/', isAdmin, async (req, res) => {
+    try {
+        const dealers = await User.find({ role: 'DEALER' });
+        const mapped = dealers.map(d => ({
+            id: d._id.toString(),
+            name: d.name,
+            username: d.username,
+            password: d.password,
+            role: d.role,
+            debtBalance: d.debtBalance || 0,
+            createdAt: d.createdAt
+        }));
+        res.json(mapped);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
 });
 
 // Add a dealer
-router.post('/', isAdmin, (req, res) => {
-    const { name, username, password, debtBalance } = req.body;
-    if (!name || !username || !password) {
-        return res.status(400).json({ error: 'Name, username, and password are required' });
+router.post('/', isAdmin, async (req, res) => {
+    try {
+        const { name, username, password, debtBalance } = req.body;
+        if (!name || !username || !password) {
+            return res.status(400).json({ error: 'Name, username, and password are required' });
+        }
+
+        const existing = await User.findOne({ username });
+        if (existing) {
+            return res.status(400).json({ error: 'Username already exists' });
+        }
+
+        const newDealer = await User.create({
+            name,
+            username,
+            password,
+            role: 'DEALER',
+            debtBalance: Number(debtBalance) || 0
+        });
+
+        res.status(201).json({
+            id: newDealer._id.toString(),
+            name: newDealer.name,
+            username: newDealer.username,
+            password: newDealer.password,
+            role: newDealer.role,
+            debtBalance: newDealer.debtBalance,
+            createdAt: newDealer.createdAt
+        });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
     }
-
-    const users = readDB('users.json');
-    if (users.find(u => u.username === username)) {
-        return res.status(400).json({ error: 'Username already exists' });
-    }
-
-    const newDealer = {
-        id: generateId(),
-        name,
-        username,
-        password,
-        role: 'DEALER',
-        debtBalance: Number(debtBalance) || 0,
-        createdAt: new Date().toISOString()
-    };
-
-    users.push(newDealer);
-    writeDB('users.json', users);
-    res.status(201).json(newDealer);
 });
 
 // Update a dealer
-router.put('/:id', isAdmin, (req, res) => {
-    const { id } = req.params;
-    const { name, username, password, debtBalance } = req.body;
-    
-    let users = readDB('users.json');
-    const index = users.findIndex(u => u.id === id && u.role === 'DEALER');
-    
-    if (index === -1) {
-        return res.status(404).json({ error: 'Dealer not found' });
+router.put('/:id', isAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, username, password, debtBalance } = req.body;
+
+        const dealer = await User.findById(id);
+        if (!dealer || dealer.role !== 'DEALER') {
+            return res.status(404).json({ error: 'Dealer not found' });
+        }
+
+        if (name) dealer.name = name;
+        if (username) dealer.username = username;
+        if (password) dealer.password = password;
+        if (debtBalance !== undefined) dealer.debtBalance = Number(debtBalance);
+
+        await dealer.save();
+
+        res.json({
+            id: dealer._id.toString(),
+            name: dealer.name,
+            username: dealer.username,
+            password: dealer.password,
+            role: dealer.role,
+            debtBalance: dealer.debtBalance,
+            createdAt: dealer.createdAt
+        });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
     }
-
-    users[index] = {
-        ...users[index],
-        name: name || users[index].name,
-        username: username || users[index].username,
-        password: password || users[index].password,
-        debtBalance: debtBalance !== undefined ? Number(debtBalance) : users[index].debtBalance
-    };
-
-    writeDB('users.json', users);
-    res.json(users[index]);
 });
 
 // Delete a dealer
-router.delete('/:id', isAdmin, (req, res) => {
-    const { id } = req.params;
-    let users = readDB('users.json');
-    
-    if (!users.find(u => u.id === id && u.role === 'DEALER')) {
-        return res.status(404).json({ error: 'Dealer not found' });
+router.delete('/:id', isAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const result = await User.findOneAndDelete({ _id: id, role: 'DEALER' });
+        if (!result) {
+            return res.status(404).json({ error: 'Dealer not found' });
+        }
+        res.json({ message: 'Dealer deleted successfully' });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
     }
-
-    users = users.filter(u => u.id !== id);
-    writeDB('users.json', users);
-    res.json({ message: 'Dealer deleted successfully' });
 });
 
 module.exports = router;

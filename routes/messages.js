@@ -1,62 +1,76 @@
 const express = require('express');
 const router = express.Router();
-const { readDB, writeDB, generateId } = require('../utils/db');
 const jwt = require('jsonwebtoken');
+const Message = require('../models/Message');
+
+const JWT_SECRET = 'super-secret-key-change-in-production';
 
 const isAuth = (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
     try {
         const token = authHeader.split(' ')[1];
-        const decoded = jwt.verify(token, 'super-secret-key-change-in-production');
-        req.user = decoded;
+        req.user = jwt.verify(token, JWT_SECRET);
         next();
     } catch (e) {
         return res.status(401).json({ error: 'Invalid token' });
     }
 };
 
-// Get messages for a dealer (if admin queries, they must provide dealerId)
-router.get('/:userId?', isAuth, (req, res) => {
-    const messages = readDB('messages.json') || [];
-    let filtered = [];
-    if (req.user.role === 'ADMIN') {
-        const dealerId = req.params.userId;
-        if (dealerId) {
-            filtered = messages.filter(m => m.dealerId === dealerId);
+// Get messages
+router.get('/:userId?', isAuth, async (req, res) => {
+    try {
+        let filter = {};
+        if (req.user.role === 'ADMIN') {
+            const dealerId = req.params.userId;
+            if (dealerId) {
+                filter = { dealerId };
+            }
+            // If no dealerId, return ALL messages (for sidebar)
         } else {
-            // Admin getting all messages to build the sidebar
-            filtered = messages;
+            filter = { dealerId: req.user.id };
         }
-    } else {
-        filtered = messages.filter(m => m.dealerId === req.user.id);
+
+        const messages = await Message.find(filter).sort({ createdAt: 1 }).lean();
+        res.json(messages.map(m => ({ ...m, id: m._id.toString() })));
+    } catch (e) {
+        res.status(500).json({ error: e.message });
     }
-    res.json(filtered.sort((a,b) => new Date(a.createdAt) - new Date(b.createdAt)));
+});
+
+// Dealer-specific endpoint for dashboard widget
+router.get('/dealer', isAuth, async (req, res) => {
+    try {
+        if (req.user.role !== 'DEALER') return res.status(403).json({ error: 'Forbidden' });
+        const messages = await Message.find({ dealerId: req.user.id }).sort({ createdAt: 1 }).lean();
+        res.json({ messages: messages.map(m => ({ ...m, id: m._id.toString() })) });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
 });
 
 // Post a message
-router.post('/', isAuth, (req, res) => {
-    const { text, toUserId } = req.body;
-    if (!text) return res.status(400).json({ error: 'Text required' });
+router.post('/', isAuth, async (req, res) => {
+    try {
+        const { text, toUserId } = req.body;
+        if (!text) return res.status(400).json({ error: 'Text required' });
 
-    const messages = readDB('messages.json') || [];
-    const dealerId = req.user.role === 'ADMIN' ? toUserId : req.user.id;
-    
-    if (req.user.role === 'ADMIN' && !toUserId) {
-        return res.status(400).json({ error: 'Must specify dealer' });
+        const dealerId = req.user.role === 'ADMIN' ? toUserId : req.user.id;
+        if (req.user.role === 'ADMIN' && !toUserId) {
+            return res.status(400).json({ error: 'Must specify dealer' });
+        }
+
+        const newMsg = await Message.create({
+            senderId: req.user.id,
+            senderRole: req.user.role,
+            dealerId,
+            text
+        });
+
+        res.status(201).json({ ...newMsg.toObject(), id: newMsg._id.toString() });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
     }
-
-    const newMsg = {
-        id: generateId(),
-        senderId: req.user.id,
-        senderRole: req.user.role,
-        dealerId: dealerId,
-        text,
-        createdAt: new Date().toISOString()
-    };
-    messages.push(newMsg);
-    writeDB('messages.json', messages);
-    res.status(201).json(newMsg);
 });
 
 module.exports = router;

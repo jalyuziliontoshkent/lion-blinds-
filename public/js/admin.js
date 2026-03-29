@@ -16,11 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById(sectionId).classList.remove('hidden');
         
         // Update active nav button
-        document.querySelectorAll('.nav-links .btn').forEach(btn => {
-            if (btn.id !== 'themeToggle' && btn.id !== 'logoutBtn') {
-                btn.classList.remove('btn-primary');
-                btn.classList.add('btn-outline');
-            }
+        document.querySelectorAll('.nav-links .nav-link').forEach(btn => {
+            btn.classList.remove('active');
         });
         
         let activeBtnId = '';
@@ -33,8 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         let activeBtn = document.getElementById(activeBtnId);
         if (activeBtn) {
-            activeBtn.classList.remove('btn-outline');
-            activeBtn.classList.add('btn-primary');
+            activeBtn.classList.add('active');
         }
 
         if (sectionId === 'dashboardSection') loadDashboard();
@@ -93,6 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('whId').value = item.id;
             document.getElementById('whName').value = item.productName;
             document.getElementById('whCode').value = item.productCode;
+            document.getElementById('whCategory').value = item.category || 'Parda';
             document.getElementById('whWidth').value = item.width || 0;
             document.getElementById('whHeight').value = item.height || 0;
             document.getElementById('whPrice').value = item.price || 0;
@@ -184,6 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = {
             productName: document.getElementById('whName').value,
             productCode: document.getElementById('whCode').value,
+            category: document.getElementById('whCategory').value,
             width: document.getElementById('whWidth').value,
             height: document.getElementById('whHeight').value,
             price: document.getElementById('whPrice').value,
@@ -249,6 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadDashboard() {
         try {
             const stats = await fetchAPI('/reports/stats');
+            const orders = await fetchAPI('/orders');
             document.getElementById('statTotalOrders').textContent = stats.totalOrders;
             document.getElementById('statTotalSales').textContent = Number(stats.totalSales).toLocaleString() + " so'm";
             document.getElementById('statTotalDebts').textContent = Number(stats.totalDebts).toLocaleString() + " so'm";
@@ -260,6 +259,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('statYearlySales').textContent = Number(stats.yearlySales).toLocaleString() + " so'm";
             }
             
+            drawSalesChart(orders);
+
             const tbody = document.getElementById('statDealerStatsBody');
             tbody.innerHTML = '';
             stats.dealerSales.forEach(d => {
@@ -300,6 +301,59 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (e) { console.error(e); }
     }
+
+    window.drawSalesChart = (orders) => {
+        const canvas = document.getElementById('salesChartCanvas');
+        if (!canvas) return;
+        
+        // Group orders by date (last 7 days)
+        const dateMap = {};
+        for(let i=6; i>=0; i--) {
+            let d = new Date(); d.setDate(d.getDate() - i);
+            dateMap[d.toLocaleDateString('uz-UZ', {day:'2-digit', month:'2-digit'})] = 0;
+        }
+
+        orders.forEach(o => {
+            if (o.status !== 'REJECTED') {
+                let dStr = new Date(o.createdAt).toLocaleDateString('uz-UZ', {day:'2-digit', month:'2-digit'});
+                if (dateMap[dStr] !== undefined) {
+                    dateMap[dStr] += o.totalPrice || 0;
+                }
+            }
+        });
+
+        const labels = Object.keys(dateMap);
+        const data = Object.values(dateMap);
+
+        if (window.salesChartInstance) {
+            window.salesChartInstance.destroy();
+        }
+
+        const ctx = canvas.getContext('2d');
+        window.salesChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Kunlik Savdo (so\'m)',
+                    data: data,
+                    backgroundColor: '#20c997',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#8a959d' } }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8a959d' } },
+                    x: { grid: { display: false }, ticks: { color: '#8a959d' } }
+                }
+            }
+        });
+    };
 
     async function loadDealers() {
         try {
@@ -398,11 +452,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 let w = i.width || 0;
                 let h = i.height || 0;
                 let p = i.price || 0;
+                let cat = i.category || 'Parda';
                 tbody.innerHTML += `
                     <tr>
                         <td style="width: 60px;">${imgTag}</td>
                         <td>${i.productName}</td>
                         <td style="font-weight: 600;">${i.productCode}</td>
+                        <td><span class="badge" style="background: rgba(59, 130, 246, 0.1); color: var(--primary-color); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem;">${cat}</span></td>
                         <td>${w}m x ${h}m</td>
                         <td>${Number(p).toLocaleString()} so'm</td>
                         <td>${i.quantity}</td>
@@ -549,23 +605,37 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 let snippet = "Chatni ochish...";
                 let timeStr = "";
+                let isUnread = false;
                 if (d.lastMessage) {
                     snippet = d.lastMessage.text;
                     const date = d.lastMessageTime;
                     const isToday = new Date().toDateString() === date.toDateString();
                     timeStr = isToday ? date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : date.toLocaleDateString();
+                    if (d.lastMessage.senderRole === 'DEALER') {
+                        isUnread = true;
+                        snippet = `<strong>${snippet}</strong>`;
+                        btn.style.borderLeft = '4px solid var(--primary-color)';
+                        btn.style.background = 'rgba(59, 130, 246, 0.05)';
+                    }
+                }
+
+                if (window.currentChatDealerId === d.id) {
+                    btn.classList.add('active-chat');
+                    btn.style.background = 'rgba(0,0,0,0.06)';
+                    btn.style.borderLeft = 'none';
                 }
 
                 btn.innerHTML = `
-                    <div style="width: 48px; height: 48px; min-width: 48px; background: var(--primary-color); color: var(--bg-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem;">
+                    <div style="width: 48px; height: 48px; min-width: 48px; background: var(--primary-color); color: var(--bg-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; position: relative;">
                         ${initials}
+                        ${isUnread && window.currentChatDealerId !== d.id ? '<div style="position: absolute; top: 0; right: 0; width: 12px; height: 12px; background: red; border-radius: 50%; border: 2px solid var(--bg-color);"></div>' : ''}
                     </div>
                     <div style="flex:1; overflow: hidden; display: flex; flex-direction: column; justify-content: center;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
                             <div style="font-weight: 600; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${d.name}</div>
-                            <div style="font-size: 0.75rem; opacity: 0.5;">${timeStr}</div>
+                            <div style="font-size: 0.75rem; opacity: ${isUnread ? '1' : '0.5'}; font-weight: ${isUnread ? 'bold' : 'normal'}; color: ${isUnread ? 'var(--primary-color)' : 'inherit'};">${timeStr}</div>
                         </div>
-                        <div style="font-size: 0.85rem; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <div style="font-size: 0.85rem; opacity: ${isUnread ? '1' : '0.7'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             ${d.lastMessage && d.lastMessage.senderRole === 'ADMIN' ? 'Siz: ' : ''}${snippet}
                         </div>
                     </div>
@@ -632,29 +702,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 msgs.forEach(m => {
                     const isMe = m.senderRole === 'ADMIN';
                     const div = document.createElement('div');
-                    div.style.padding = '0.75rem 1.25rem';
-                    div.style.maxWidth = '75%';
-                    div.style.marginBottom = '0.2rem';
-                    div.style.wordBreak = 'break-word';
-                    div.style.boxShadow = 'var(--shadow-sm)';
-                    div.style.fontSize = '0.95rem';
-                    div.style.lineHeight = '1.4';
-                    
-                    if (isMe) {
-                        div.style.background = 'var(--primary-color)';
-                        div.style.color = 'var(--bg-color)';
-                        div.style.alignSelf = 'flex-end';
-                        div.style.borderRadius = '18px 18px 4px 18px';
-                    } else {
-                        div.style.background = 'var(--card-bg)';
-                        div.style.color = 'var(--text-color)';
-                        div.style.alignSelf = 'flex-start';
-                        div.style.borderRadius = '18px 18px 18px 4px';
-                        div.style.border = '1px solid var(--border-color)';
-                    }
+                    div.className = isMe ? 'chat-bubble chat-me' : 'chat-bubble chat-them';
                     
                     const time = new Date(m.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                    div.innerHTML = `${m.text} <span style="font-size: 0.7rem; opacity: 0.7; margin-left: 8px; float: right; margin-top: 4px;">${time}</span>`;
+                    div.innerHTML = `${m.text} <span class="time">${time}</span>`;
                     
                     msgBox.appendChild(div);
                 });

@@ -11,8 +11,9 @@
     "area": 0.3,
     "adjustedArea": 0.5,
     "totalPrice": 0,
-    "status": "PENDING",
-    "createdAt": "2026-03-27T10:15:20.296Z"
+    "status": "REJECTED",
+    "createdAt": "2026-03-27T10:15:20.296Z",
+    "rejectReason": "skladda qomagan akan "
   },
   {
     "id": "mn8r28e89ts5jljl9me",
@@ -32,5 +33,50 @@
     "deliveryDriver": "murod",
     "deliveryPhone": "+99899999999",
     "deliveryStatus": "Yetib bordi"
+  },
+  {
+    "id": "mn8z0keja5e44a2dpi4",
+    "dealerId": "mn8q5k264biomlm3j54",
+    "productType": "Jalousie",
+    "materialName": "dikey jalyuzi  (Kodi: 100 - 2 )",
+    "width": 20,
+    "height": 12,
+    "quantity": 5,
+    "pricePerM2": 100000,
+    "area": 240,
+    "adjustedArea": 240,
+    "totalPrice": 120000000,
+    "status": "COMPLETED",
+    "createdAt": "2026-03-27T14:02:26.251Z"
+  },
+  {
+    "id": "mn8zehjb649gn8z7qq8",
+    "dealerId": "mn8q5k264biomlm3j54",
+    "productType": "Curtain",
+    "materialName": "dikey jalyuzi  (Kodi: 100 - 2 )",
+    "width": 5,
+    "height": 4,
+    "quantity": 10,
+    "pricePerM2": 100000,
+    "area": 20,
+    "adjustedArea": 20,
+    "totalPrice": 20000000,
+    "status": "PENDING",
+    "createdAt": "2026-03-27T14:13:15.719Z"
+  },
+  {
+    "id": "mnbd78pq0mms8diae71d",
+    "dealerId": "mn8q5k264biomlm3j54",
+    "productType": "Jalousie",
+    "materialName": "dikey jalyuzi  (Kodi: 100 - 2 )",
+    "width": 2,
+    "height": 1,
+    "quantity": 6,
+    "pricePerM2": 100000,
+    "area": 2,
+    "adjustedArea": 2,
+    "totalPrice": 1200000,
+    "status": "COMPLETED",
+    "createdAt": "2026-03-29T06:15:04.670Z"
   }
 ]

@@ -22,8 +22,9 @@ document.addEventListener('DOMContentLoaded', () => {
         ['nav-dashboard', 'nav-orders', 'nav-newOrder', 'nav-chat'].forEach(id => {
             const btn = document.getElementById(id);
             if (btn) {
-                btn.classList.remove('active', 'btn-primary');
-                btn.classList.add('btn-outline');
+                btn.classList.remove('active');
+                if(id === 'nav-newOrder') btn.style.color = '#3b82f6';
+                else btn.style.color = 'var(--text-muted)';
             }
         });
         
@@ -36,10 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let activeBtn = document.getElementById(activeBtnId);
         if (activeBtn) {
             activeBtn.classList.add('active');
-            if (activeBtnId === 'nav-newOrder') {
-                activeBtn.classList.remove('btn-outline');
-                activeBtn.classList.add('btn-primary');
-            }
+            activeBtn.style.color = '#fff';
         }
 
         if (sectionId === 'ordersSection') fetchMyOrders();
@@ -248,7 +246,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.warehouseProducts.forEach(p => {
                     const option = document.createElement('option');
                     option.value = p.id;
-                    option.textContent = `${p.productName} (Kodi: ${p.productCode}) - ${Number(p.price).toLocaleString()} so'm`;
+                    const cat = p.category ? `[${p.category}] ` : '';
+                    option.textContent = `${cat}${p.productName} (Kodi: ${p.productCode}) - ${Number(p.price).toLocaleString()} so'm`;
                     warehouseSelectEl.appendChild(option);
                 });
             }
@@ -277,9 +276,29 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('dashTotal').textContent = window.myOrdersData.length;
         document.getElementById('dashConfirmed').textContent = confirmed;
         document.getElementById('dashCompleted').textContent = completed;
-        // The real debt comes from the server via token or user fetch. 
-        // For simplicity, we just show their total generated invoice here.
         document.getElementById('dashDebt').textContent = Number(totalDebt).toLocaleString() + " so'm jami";
+
+        // Dashboard dagi oxirgi xabarlar vidjeti
+        fetch('/api/messages/dealer', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } })
+        .then(res => res.json()).then(data => {
+            const msgs = data.messages || [];
+            const container = document.getElementById('dealerDashboardLastMessages');
+            if(!msgs.length) { container.innerHTML = '<p style="opacity:0.5;">Xabarlar mavjud emas</p>'; return; }
+            let lastMsg = msgs[msgs.length - 1];
+            let dot = (!lastMsg.isRead && lastMsg.senderRole === 'ADMIN') ? '<div class="dot"></div>' : '';
+            container.innerHTML = `
+                <div class="lm-item" onclick="showSection('chatSection')">
+                    <div class="lm-item-left">
+                        <div class="lm-item-avatar" style="background:var(--success-color);">A${dot}</div>
+                        <div>
+                            <div class="lm-name">Adminstrator</div>
+                            <div class="lm-preview" style="opacity:0.7;">${lastMsg.text.length > 30 ? lastMsg.text.substring(0, 30) + '...' : lastMsg.text}</div>
+                        </div>
+                    </div>
+                    <div class="lm-item-send">➤</div>
+                </div>
+            `;
+        }).catch(err => console.error(err));
     };
 
     // Export to CSV
@@ -315,35 +334,29 @@ document.addEventListener('DOMContentLoaded', () => {
             const msgs = await fetchAPI('/messages');
             const msgBox = document.getElementById('dealerChatMessages');
             if(!msgBox) return;
-            msgBox.innerHTML = '';
+            
+            const lastCount = msgBox.children.length;
+            const hasPlaceholder = msgBox.innerHTML.includes('Hali xabarlar');
+            const isScrolledToBottom = msgBox.scrollHeight - msgBox.clientHeight <= msgBox.scrollTop + 10;
             
             if (msgs.length === 0) {
-                msgBox.innerHTML = '<p style="opacity: 0.5; text-align: center; margin-top: auto; margin-bottom: auto;">Hali xabarlar yo\'q</p>';
-            } else {
+                if(lastCount !== 1 || !hasPlaceholder) {
+                    msgBox.innerHTML = '<p style="opacity: 0.5; text-align: center; margin-top: auto; margin-bottom: auto;">Hali xabarlar yo\'q</p>';
+                }
+            } else if (msgs.length !== lastCount || lastCount === 0 || hasPlaceholder) {
+                msgBox.innerHTML = '';
                 msgs.forEach(m => {
                     const isMe = m.senderRole === 'DEALER';
                     const div = document.createElement('div');
-                    div.style.padding = '0.75rem 1rem';
-                    div.style.borderRadius = '16px';
-                    div.style.maxWidth = '75%';
-                    div.style.marginBottom = '0.5rem';
-                    div.style.wordBreak = 'break-word';
+                    div.className = isMe ? 'chat-bubble chat-me' : 'chat-bubble chat-them';
                     
-                    if (isMe) {
-                        div.style.background = 'var(--primary-color)';
-                        div.style.color = 'var(--bg-color)';
-                        div.style.alignSelf = 'flex-end';
-                        div.style.borderBottomRightRadius = '4px';
-                    } else {
-                        div.style.background = 'var(--border-color)';
-                        div.style.color = 'var(--text-color)';
-                        div.style.alignSelf = 'flex-start';
-                        div.style.borderBottomLeftRadius = '4px';
-                    }
-                    div.textContent = m.text;
+                    const time = new Date(m.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    div.innerHTML = `${m.text} <span class="time">${time}</span>`;
                     msgBox.appendChild(div);
                 });
-                msgBox.scrollTop = msgBox.scrollHeight;
+                if (isScrolledToBottom || msgs.length !== lastCount) {
+                    msgBox.scrollTop = msgBox.scrollHeight;
+                }
             }
         } catch (e) { console.error(e); }
     };

@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "id": "mn8z029o1mf0y8v4axg",
+    "senderId": "mn8q5k264biomlm3j54",
+    "senderRole": "DEALER",
+    "dealerId": "mn8q5k264biomlm3j54",
+    "text": "assalomu aleykum",
+    "createdAt": "2026-03-27T14:02:02.748Z"
+  },
+  {
+    "id": "mnbd7hj0x0u2fpk2prm",
+    "senderId": "mn8q5k264biomlm3j54",
+    "senderRole": "DEALER",
+    "dealerId": "mn8q5k264biomlm3j54",
+    "text": "assalomu aleykum",
+    "createdAt": "2026-03-29T06:15:16.092Z"
+  },
+  {
+    "id": "mnbehekl9t6omcuuj86",
+    "senderId": "mn8q5k264biomlm3j54",
+    "senderRole": "DEALER",
+    "dealerId": "mn8q5k264biomlm3j54",
+    "text": "1",
+    "createdAt": "2026-03-29T06:50:58.437Z"
+  }
+]

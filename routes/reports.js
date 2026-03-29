@@ -1,14 +1,17 @@
 const express = require('express');
 const router = express.Router();
-const { readDB } = require('../utils/db');
 const jwt = require('jsonwebtoken');
+const Order = require('../models/Order');
+const User = require('../models/User');
+
+const JWT_SECRET = 'super-secret-key-change-in-production';
 
 const isAdmin = (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
     try {
         const token = authHeader.split(' ')[1];
-        const decoded = jwt.verify(token, 'super-secret-key-change-in-production');
+        const decoded = jwt.verify(token, JWT_SECRET);
         if (decoded.role === 'ADMIN') {
             req.user = decoded;
             next();
@@ -21,87 +24,89 @@ const isAdmin = (req, res, next) => {
 };
 
 // GET Dashboard Stats
-router.get('/stats', isAdmin, (req, res) => {
-    const orders = readDB('orders.json');
-    const users = readDB('users.json');
+router.get('/stats', isAdmin, async (req, res) => {
+    try {
+        const orders = await Order.find().lean();
+        const users = await User.find({ role: 'DEALER' }).lean();
 
-    const totalOrders = orders.length;
-    let totalSales = 0;
-    let dailySales = 0;
-    let monthlySales = 0;
-    let yearlySales = 0;
-    
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-    const currentDate = now.getDate();
-    
-    // Total sales value of all CONFIRMED & COMPLETED orders
-    orders.forEach(o => {
-        if (o.status !== 'PENDING' && o.status !== 'REJECTED') {
-            totalSales += o.totalPrice;
+        const totalOrders = orders.length;
+        let totalSales = 0, dailySales = 0, monthlySales = 0, yearlySales = 0;
 
-            const oDate = new Date(o.createdAt);
-            if (oDate.getFullYear() === currentYear) {
-                yearlySales += o.totalPrice;
-                if (oDate.getMonth() === currentMonth) {
-                    monthlySales += o.totalPrice;
-                    if (oDate.getDate() === currentDate) {
-                        dailySales += o.totalPrice;
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth();
+        const currentDate = now.getDate();
+
+        orders.forEach(o => {
+            if (o.status !== 'PENDING' && o.status !== 'REJECTED') {
+                totalSales += o.totalPrice;
+                const oDate = new Date(o.createdAt);
+                if (oDate.getFullYear() === currentYear) {
+                    yearlySales += o.totalPrice;
+                    if (oDate.getMonth() === currentMonth) {
+                        monthlySales += o.totalPrice;
+                        if (oDate.getDate() === currentDate) {
+                            dailySales += o.totalPrice;
+                        }
                     }
                 }
             }
-        }
-    });
+        });
 
-    const totalDebts = users.filter(u => u.role === 'DEALER')
-                            .reduce((sum, u) => sum + (u.debtBalance || 0), 0);
+        const totalDebts = users.reduce((sum, u) => sum + (u.debtBalance || 0), 0);
 
-    // Grouping orders per dealer
-    const dealerSales = users.filter(u => u.role === 'DEALER').map(dealer => {
-        const dealerOrdersCount = orders.filter(o => o.dealerId === dealer.id).length;
-        return {
-            name: dealer.name,
-            debt: dealer.debtBalance,
-            ordersCount: dealerOrdersCount
-        };
-    });
+        const dealerSales = users.map(dealer => {
+            const dealerOrdersCount = orders.filter(o => o.dealerId === dealer._id.toString()).length;
+            return {
+                name: dealer.name,
+                debt: dealer.debtBalance || 0,
+                ordersCount: dealerOrdersCount
+            };
+        });
 
-    res.json({
-        totalOrders,
-        totalSales,
-        dailySales,
-        monthlySales,
-        yearlySales,
-        totalDebts,
-        dealerSales
-    });
+        const completedOrders = orders.filter(o => o.status === 'COMPLETED').length;
+
+        res.json({
+            totalOrders,
+            totalSales,
+            dailySales,
+            monthlySales,
+            yearlySales,
+            totalDebts,
+            completedOrders,
+            dealerSales
+        });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
 });
 
-// Export Orders to Excel (Mock integration - actually can use excel4node but we will return CSV for simplicity if module lacks)
-// Since we set up `excel4node` in package, we assume it'll be installed. I'll provide a CSV backup if required.
-// For now, let's provide JSON data directly that the frontend can parse and export as CSV/Excel effortlessly without backend crash if Node missing deps
-router.get('/export', isAdmin, (req, res) => {
-    const orders = readDB('orders.json');
-    const users = readDB('users.json');
+// Export
+router.get('/export', isAdmin, async (req, res) => {
+    try {
+        const orders = await Order.find().lean();
+        const users = await User.find({ role: 'DEALER' }).lean();
 
-    const exportData = orders.map(o => {
-        const dealer = users.find(u => u.id === o.dealerId);
-        return {
-            Date: o.createdAt.split('T')[0],
-            Dealer: dealer ? dealer.name : 'Unknown',
-            Product: o.productType,
-            Material: o.materialName,
-            Width: o.width,
-            Height: o.height,
-            Quantity: o.quantity,
-            AdjustedArea: o.adjustedArea,
-            TotalPrice: o.totalPrice,
-            Status: o.status
-        };
-    });
-    
-    res.json(exportData);
+        const exportData = orders.map(o => {
+            const dealer = users.find(u => u._id.toString() === o.dealerId);
+            return {
+                Date: o.createdAt ? new Date(o.createdAt).toISOString().split('T')[0] : '',
+                Dealer: dealer ? dealer.name : 'Unknown',
+                Product: o.productType,
+                Material: o.materialName,
+                Width: o.width,
+                Height: o.height,
+                Quantity: o.quantity,
+                AdjustedArea: o.adjustedArea,
+                TotalPrice: o.totalPrice,
+                Status: o.status
+            };
+        });
+
+        res.json(exportData);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
 });
 
 module.exports = router;
