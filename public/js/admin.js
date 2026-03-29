@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Navigation logic
     window.showSection = (sectionId) => {
-        ['dashboardSection', 'dealersSection', 'ordersSection', 'warehouseSection', 'reportsSection', 'chatSection'].forEach(id => {
+        ['dashboardSection', 'dealersSection', 'ordersSection', 'warehouseSection', 'reportsSection', 'chatSection', 'categoriesSection'].forEach(id => {
             const el = document.getElementById(id);
             if(el) el.classList.add('hidden');
         });
@@ -39,6 +39,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sectionId === 'warehouseSection') loadWarehouse();
         if (sectionId === 'reportsSection') loadReports();
         if (sectionId === 'chatSection') loadChatDealers();
+        if (sectionId === 'categoriesSection') loadCategories();
+        if (sectionId === 'warehouseSection') { loadCategories(); loadWarehouse(); }
     };
 
     // Logout
@@ -739,6 +741,107 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // ===== CATEGORIES MANAGEMENT =====
+    window.loadCategories = async () => {
+        try {
+            const [categories, warehouse] = await Promise.all([
+                fetchAPI('/categories'),
+                fetchAPI('/warehouse')
+            ]);
+            
+            // Populate categories grid UI
+            const listEl = document.getElementById('categoriesList');
+            if (listEl) {
+                if (categories.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="category-card" style="grid-column: 1 / -1; min-height: 200px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-style: dashed; opacity: 0.5;">
+                            <span style="font-size: 3rem; margin-bottom: 1rem;">🏷️</span>
+                            <p>Hali kategoriya qo'shilmagan. Yuqoridagi formadan foydalanib yangi kategoriya qo'shing.</p>
+                        </div>
+                    `;
+                } else {
+                    const icons = ['📦', '🏷️', '🏠', '✨', '🎨', '👔', '🧵', '🪡'];
+                    
+                    listEl.innerHTML = categories.map((c, index) => {
+                        const productCount = warehouse.filter(p => p.category === c.name).length;
+                        
+                        // Use uploaded image if available, else a default or emoji-based one
+                        const imageHtml = c.image 
+                            ? `<img src="${c.image}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`
+                            : `<div class="category-icon">${icons[index % icons.length]}</div>`;
+                        
+                        return `
+                            <div class="category-card">
+                                <div class="category-icon" style="padding: 0; overflow: hidden; background: transparent; border: none;">
+                                    ${imageHtml}
+                                </div>
+                                <div class="category-name">${c.name}</div>
+                                <div class="category-count">${productCount} ta mahsulot</div>
+                                <div class="category-actions">
+                                    <button class="btn btn-danger" onclick="deleteCategory('${c.id}')">
+                                        <span style="margin-right: 5px;">🗑️</span> O'chirish
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // Populate warehouse modal category dropdown
+            const whCatEl = document.getElementById('whCategory');
+            if (whCatEl) {
+                const currentVal = whCatEl.value;
+                whCatEl.innerHTML = '<option value="">-- Kategoriya tanlang --</option>';
+                categories.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.name;
+                    opt.textContent = c.name;
+                    whCatEl.appendChild(opt);
+                });
+                if (currentVal) whCatEl.value = currentVal;
+            }
+        } catch (e) { console.error(e); }
+    };
+
+    window.deleteCategory = async (id) => {
+        if (!confirm("Rostdan ham bu kategoriyani o'chirasizmi?")) return;
+        try {
+            await fetchAPI(`/categories/${id}`, { method: 'DELETE' });
+            loadCategories();
+        } catch (e) { alert(e.message); }
+    };
+
+    if (catForm) {
+        catForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('newCategoryName');
+            const fileInput = document.getElementById('newCategoryImage');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            let imageData = null;
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                imageData = await new Promise((resolve) => {
+                    reader.onload = (ev) => resolve(ev.target.result);
+                    reader.readAsDataURL(fileInput.files[0]);
+                });
+            }
+
+            try {
+                await fetchAPI('/categories', {
+                    method: 'POST',
+                    body: JSON.stringify({ name, image: imageData })
+                });
+                nameInput.value = '';
+                fileInput.value = '';
+                loadCategories();
+            } catch (e) { alert(e.message); }
+        });
+    }
+
     // Init
     loadDashboard();
+    loadCategories();
 });

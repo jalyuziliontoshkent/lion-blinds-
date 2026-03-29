@@ -403,8 +403,25 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Load categories from API
+    async function loadDealerCategories() {
+        try {
+            const categories = await fetchAPI('/categories');
+            if (categorySelectEl) {
+                categorySelectEl.innerHTML = '<option value="">-- Kategoriyani tanlang --</option>';
+                categories.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.name;
+                    opt.textContent = c.name;
+                    categorySelectEl.appendChild(opt);
+                });
+            }
+        } catch (e) { console.error(e); }
+    }
+
     // Init update
     updateCalculations();
+    loadDealerCategories();
     loadWarehouseOptions();
     fetchMyOrders(); // Automatically loads dashboard stats
 });

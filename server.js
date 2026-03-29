@@ -51,6 +51,7 @@ app.use('/api/messages', require('./routes/messages'));
 app.use('/api/orders', require('./routes/orders'));
 app.use('/api/warehouse', require('./routes/warehouse'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/categories', require('./routes/categories'));
 
 // Catch-all route for frontend
 app.get('*', (req, res) => {
